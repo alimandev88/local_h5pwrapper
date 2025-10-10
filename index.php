@@ -6,12 +6,36 @@ require_once(__DIR__ . '/../../config.php');
 require_login(); // pastikan user login
 
 $moduleid = required_param('id', PARAM_INT); // ambil id modul H5P
-$apiSenders = optional_param('targetUrl', '', PARAM_URL);
+$targeturl = get_config('local_h5pwrapper', 'targeturl');
+
+// 🧩 Cek apakah targeturl belum diisi
+if (empty($targeturl)) {
+  $PAGE->set_url(new moodle_url('/local/h5pwrapper/index.php', ['id' => $moduleid]));
+  $PAGE->set_title('H5P Wrapper');
+  $PAGE->set_heading('H5P Wrapper');
+  echo $OUTPUT->header();
+
+  echo $OUTPUT->notification(
+    '❌ Target URL belum diatur. Silakan buka halaman pengaturan plugin untuk menambahkannya.',
+    'error'
+  );
+
+  // Tombol menuju pengaturan plugin
+  $settingsurl = new moodle_url('/admin/settings.php', ['section' => 'local_h5pwrapper']);
+  echo html_writer::link(
+    $settingsurl,
+    '➡️ Buka Pengaturan Plugin',
+    ['class' => 'btn btn-primary']
+  );
+
+  echo $OUTPUT->footer();
+  exit; // hentikan eksekusi di sini
+}
 
 // URL asli embed.php
 $embedurl = new moodle_url('/mod/hvp/embed.php', ['id' => $moduleid]);
 
-$PAGE->set_url(new moodle_url('/local/h5pwrapper/index.php', ['id' => $moduleid, 'targetUrl' => $apiSenders]));
+$PAGE->set_url(new moodle_url('/local/h5pwrapper/index.php', ['id' => $moduleid]));
 $PAGE->set_pagelayout('embedded');
 $PAGE->set_title('H5P Wrapper');
 $PAGE->set_heading('H5P Wrapper');
@@ -43,19 +67,19 @@ echo $OUTPUT->header();
         // Tangkap answered
         if (verb === "http://adlnet.gov/expapi/verbs/answered") {
           console.log("✍️ User menjawab soal");
-          window.parent.postMessage({ ...payload, status: "answered" }, "<?php echo $apiSenders; ?>");
+          window.parent.postMessage({ ...payload, status: "answered" }, "<?php echo $targeturl; ?>");
         }
 
         // Tangkap interacted
         if (verb === "http://adlnet.gov/expapi/verbs/interacted") {
           console.log("🖱️ User berinteraksi (klik/pause dsb)");
-          window.parent.postMessage({ ...payload, status: "interacted" }, "<?php echo $apiSenders; ?>");
+          window.parent.postMessage({ ...payload, status: "interacted" }, "<?php echo $targeturl; ?>");
         }
 
         // Tangkap completed
         if (verb === "http://adlnet.gov/expapi/verbs/completed") {
           console.log("🎉 User menyelesaikan H5P!");
-          window.parent.postMessage({ ...payload, status: "completed" }, "<?php echo $apiSenders; ?>");
+          window.parent.postMessage({ ...payload, status: "completed" }, "<?php echo $targeturl; ?>");
         }
       });
     } else {
