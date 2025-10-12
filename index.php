@@ -60,6 +60,18 @@ echo $OUTPUT->header();
       if (iframeWindow && iframeWindow.H5P && iframeWindow.H5P.externalDispatcher) {
         console.log("✅ H5P Dispatcher Ready in iframe");
 
+        // --- Listener Manual untuk Video Selesai ---
+        iframeWindow.H5P.jQuery(iframeWindow).on("stateChange", function (e) {
+          console.log("🎬 Event stateChange:", e.data);
+          if (e.data === "finished") {
+            console.log("🏁 Video selesai (manual listener)!");
+            window.parent.postMessage(
+              { type: "h5p-video-finished", status: "completed" },
+              targetUrl
+            );
+          }
+        });
+
         iframeWindow.H5P.externalDispatcher.on("xAPI", function (event) {
           const verb = event.getVerb();
           console.log("📡 H5P Event:", verb, event);
