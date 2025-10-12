@@ -55,12 +55,8 @@ echo $OUTPUT->header();
     console.log("Cek Target URL: ", targetUrl)
     console.log("Cek Iframe: ", iframe)
 
-    iframe.addEventListener("load", function () {
-      // Pastikan H5P sudah ada di dalam iframe
+    function attachH5PListener() {
       const iframeWindow = iframe.contentWindow;
-
-      console.log("Cek Window H5P: ", iframeWindow.H5P, " Cek External Dispatcher: ", iframeWindow.H5P.externalDispatcher, " Cek H5P: ", iframeWindow)
-
       if (iframeWindow && iframeWindow.H5P && iframeWindow.H5P.externalDispatcher) {
         console.log("✅ H5P Dispatcher Ready in iframe");
 
@@ -86,10 +82,61 @@ echo $OUTPUT->header();
             window.parent.postMessage({ ...payload, status: "completed" }, targetUrl);
           }
         });
-      } else {
-        console.warn("⚠️ H5P dispatcher tidak ditemukan di dalam iframe!");
+
+        return true; // ✅ Selesai
       }
-    });
+
+      return false; // ❌ Belum siap
+    }
+
+    // 🕓 Coba cek setiap 500ms sampai H5P siap (maks 20 detik)
+    let retry = 0;
+    const maxRetry = 40;
+    const interval = setInterval(() => {
+      retry++;
+      if (attachH5PListener()) {
+        clearInterval(interval);
+      } else if (retry >= maxRetry) {
+        clearInterval(interval);
+        console.warn("⚠️ Gagal mendeteksi H5P setelah 20 detik");
+      }
+    }, 500);
+
+    // iframe.addEventListener("load", function () {
+    //   // Pastikan H5P sudah ada di dalam iframe
+    //   const iframeWindow = iframe.contentWindow;
+
+    //   console.log("Cek Window H5P: ", iframeWindow.H5P, " Cek External Dispatcher: ", iframeWindow.H5P.externalDispatcher, " Cek H5P: ", iframeWindow)
+
+    //   if (iframeWindow && iframeWindow.H5P && iframeWindow.H5P.externalDispatcher) {
+    //     console.log("✅ H5P Dispatcher Ready in iframe");
+
+    //     iframeWindow.H5P.externalDispatcher.on("xAPI", function (event) {
+    //       const verb = event.getVerb();
+    //       console.log("📡 H5P Event:", verb, event);
+
+    //       const payload = {
+    //         type: "h5p-xapi",
+    //         verb: verb,
+    //         statement: event.data.statement
+    //       };
+
+    //       if (verb === "http://adlnet.gov/expapi/verbs/answered") {
+    //         window.parent.postMessage({ ...payload, status: "answered" }, targetUrl);
+    //       }
+
+    //       if (verb === "http://adlnet.gov/expapi/verbs/interacted") {
+    //         window.parent.postMessage({ ...payload, status: "interacted" }, targetUrl);
+    //       }
+
+    //       if (verb === "http://adlnet.gov/expapi/verbs/completed") {
+    //         window.parent.postMessage({ ...payload, status: "completed" }, targetUrl);
+    //       }
+    //     });
+    //   } else {
+    //     console.warn("⚠️ H5P dispatcher tidak ditemukan di dalam iframe!");
+    //   }
+    // });
 
 
     // if (window.H5P && H5P.externalDispatcher) {
