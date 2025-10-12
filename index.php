@@ -57,78 +57,37 @@ echo $OUTPUT->header();
 
     function attachH5PListener() {
       const iframeWindow = iframe.contentWindow;
-      if (!iframeWindow) return false;
+      if (iframeWindow && iframeWindow.H5P && iframeWindow.H5P.externalDispatcher) {
+        console.log("✅ H5P Dispatcher Ready in iframe");
+        console.log("Get Dispatcher: ", iframeWindow.H5P.externalDispatcher)
 
-      const H5P = iframeWindow.H5P;
-      console.log("Cek intanceList: ", H5P.instances)
-      if (H5P && H5P.instances && H5P.instances.length > 0) {
-        const instance = H5P.instances[0];
+        iframeWindow.H5P.externalDispatcher.on("xAPI", function (event) {
+          const verb = event.getVerb();
+          console.log("📡 H5P Event:", verb, event);
 
-        // Pastikan instance memiliki player (khusus Interactive Video)
-        if (instance.video && instance.video.on) {
-          console.log("✅ H5P Interactive Video player terdeteksi!");
+          const payload = {
+            type: "h5p-xapi",
+            verb: verb,
+            statement: event.data.statement
+          };
 
-          instance.video.on('stateChange', function (event) {
-            console.log("🎬 StateChange:", event.data);
-            if (event.data === 'finished') {
-              console.log("🏁 Video selesai!");
-              window.parent.postMessage(
-                { type: "h5p-video-finished", status: "completed" },
-                targetUrl
-              );
-            }
-          });
+          if (verb === "http://adlnet.gov/expapi/verbs/answered") {
+            window.parent.postMessage({ ...payload, status: "answered" }, targetUrl);
+          }
 
-          return true;
-        } else {
-          console.warn("⚠️ Tidak ada instance video yang memiliki .video.on");
-        }
+          if (verb === "http://adlnet.gov/expapi/verbs/interacted") {
+            window.parent.postMessage({ ...payload, status: "interacted" }, targetUrl);
+          }
+
+          if (verb === "http://adlnet.gov/expapi/verbs/completed") {
+            window.parent.postMessage({ ...payload, status: "completed" }, targetUrl);
+          }
+        });
+
+        return true; // ✅ Selesai
       }
-      return false;
 
-      // const iframeWindow = iframe.contentWindow;
-      // if (iframeWindow && iframeWindow.H5P && iframeWindow.H5P.externalDispatcher) {
-      //   console.log("✅ H5P Dispatcher Ready in iframe");
-
-      //   // --- Listener Manual untuk Video Selesai ---
-      //   iframeWindow.H5P.jQuery(iframeWindow).on("stateChange", function (e) {
-      //     console.log("🎬 Event stateChange:", e.data);
-      //     if (e.data === "finished") {
-      //       console.log("🏁 Video selesai (manual listener)!");
-      //       window.parent.postMessage(
-      //         { type: "h5p-video-finished", status: "completed" },
-      //         targetUrl
-      //       );
-      //     }
-      //   });
-
-      //   iframeWindow.H5P.externalDispatcher.on("xAPI", function (event) {
-      //     const verb = event.getVerb();
-      //     console.log("📡 H5P Event:", verb, event);
-
-      //     const payload = {
-      //       type: "h5p-xapi",
-      //       verb: verb,
-      //       statement: event.data.statement
-      //     };
-
-      //     if (verb === "http://adlnet.gov/expapi/verbs/answered") {
-      //       window.parent.postMessage({ ...payload, status: "answered" }, targetUrl);
-      //     }
-
-      //     if (verb === "http://adlnet.gov/expapi/verbs/interacted") {
-      //       window.parent.postMessage({ ...payload, status: "interacted" }, targetUrl);
-      //     }
-
-      //     if (verb === "http://adlnet.gov/expapi/verbs/completed") {
-      //       window.parent.postMessage({ ...payload, status: "completed" }, targetUrl);
-      //     }
-      //   });
-
-      //   return true; // ✅ Selesai
-      // }
-
-      // return false; // ❌ Belum siap
+      return false; // ❌ Belum siap
     }
 
     // 🕓 Coba cek setiap 500ms sampai H5P siap (maks 20 detik)
