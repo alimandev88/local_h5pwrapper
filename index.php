@@ -50,7 +50,8 @@ echo $OUTPUT->header();
 <script>
   // Tunggu sampai H5P siap
   window.addEventListener("load", function () {
-    console.log("Cek Target URL: ", $targeturl)
+    const targetUrl = "<?php echo $targeturl; ?>";
+    console.log("Cek Target URL: ", targetUrl)
     console.log("Cek Window H5P: ", window.H5P, " Cek External Dispatcher: ", H5P.externalDispatcher, " Cek H5P: ", H5P)
     if (window.H5P && H5P.externalDispatcher) {
       console.log("✅ H5P Dispatcher Ready in wrapper");
@@ -69,19 +70,19 @@ echo $OUTPUT->header();
         // Tangkap answered
         if (verb === "http://adlnet.gov/expapi/verbs/answered") {
           console.log("✍️ User menjawab soal");
-          window.parent.postMessage({ ...payload, status: "answered" }, "<?php echo $targeturl; ?>");
+          window.parent.postMessage({ ...payload, status: "answered" }, targetUrl);
         }
 
         // Tangkap interacted
         if (verb === "http://adlnet.gov/expapi/verbs/interacted") {
           console.log("🖱️ User berinteraksi (klik/pause dsb)");
-          window.parent.postMessage({ ...payload, status: "interacted" }, "<?php echo $targeturl; ?>");
+          window.parent.postMessage({ ...payload, status: "interacted" }, targetUrl);
         }
 
         // Tangkap completed
         if (verb === "http://adlnet.gov/expapi/verbs/completed") {
           console.log("🎉 User menyelesaikan H5P!");
-          window.parent.postMessage({ ...payload, status: "completed" }, "<?php echo $targeturl; ?>");
+          window.parent.postMessage({ ...payload, status: "completed" }, targetUrl);
         }
       });
     } else {
