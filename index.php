@@ -50,6 +50,8 @@ echo $OUTPUT->header();
 <script>
   // Tunggu sampai H5P siap
   window.addEventListener("load", function () {
+    console.log("Cek Target URL: ", $targeturl)
+    console.log("Cek Window H5P: ", window.H5P, " Cek External Dispatcher: ", H5P.externalDispatcher, " Cek H5P: ", H5P)
     if (window.H5P && H5P.externalDispatcher) {
       console.log("✅ H5P Dispatcher Ready in wrapper");
 
