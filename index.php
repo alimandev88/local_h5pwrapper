@@ -51,43 +51,81 @@ echo $OUTPUT->header();
   // Tunggu sampai H5P siap
   window.addEventListener("load", function () {
     const targetUrl = "<?php echo $targeturl; ?>";
+    const iframe = document.getElementById("h5p-iframe");
     console.log("Cek Target URL: ", targetUrl)
-    console.log("Cek Window H5P: ", window.H5P, " Cek External Dispatcher: ", H5P.externalDispatcher, " Cek H5P: ", H5P)
-    if (window.H5P && H5P.externalDispatcher) {
-      console.log("✅ H5P Dispatcher Ready in wrapper");
 
-      H5P.externalDispatcher.on("xAPI", function (event) {
-        const verb = event.getVerb();
-        console.log("📡 H5P Event:", verb, event);
+    iframe.addEventListener("load", function () {
+      // Pastikan H5P sudah ada di dalam iframe
+      const iframeWindow = iframe.contentWindow;
 
-        // Buat payload standar
-        const payload = {
-          type: "h5p-xapi",
-          verb: verb,
-          statement: event.data.statement
-        };
+      console.log("Cek Window H5P: ", iframeWindow.H5P, " Cek External Dispatcher: ", iframeWindow.H5P.externalDispatcher, " Cek H5P: ", iframeWindow)
 
-        // Tangkap answered
-        if (verb === "http://adlnet.gov/expapi/verbs/answered") {
-          console.log("✍️ User menjawab soal");
-          window.parent.postMessage({ ...payload, status: "answered" }, targetUrl);
-        }
+      if (iframeWindow && iframeWindow.H5P && iframeWindow.H5P.externalDispatcher) {
+        console.log("✅ H5P Dispatcher Ready in iframe");
 
-        // Tangkap interacted
-        if (verb === "http://adlnet.gov/expapi/verbs/interacted") {
-          console.log("🖱️ User berinteraksi (klik/pause dsb)");
-          window.parent.postMessage({ ...payload, status: "interacted" }, targetUrl);
-        }
+        iframeWindow.H5P.externalDispatcher.on("xAPI", function (event) {
+          const verb = event.getVerb();
+          console.log("📡 H5P Event:", verb, event);
 
-        // Tangkap completed
-        if (verb === "http://adlnet.gov/expapi/verbs/completed") {
-          console.log("🎉 User menyelesaikan H5P!");
-          window.parent.postMessage({ ...payload, status: "completed" }, targetUrl);
-        }
-      });
-    } else {
-      console.warn("⚠️ H5P dispatcher tidak ditemukan di wrapper!");
-    }
+          const payload = {
+            type: "h5p-xapi",
+            verb: verb,
+            statement: event.data.statement
+          };
+
+          if (verb === "http://adlnet.gov/expapi/verbs/answered") {
+            window.parent.postMessage({ ...payload, status: "answered" }, targetUrl);
+          }
+
+          if (verb === "http://adlnet.gov/expapi/verbs/interacted") {
+            window.parent.postMessage({ ...payload, status: "interacted" }, targetUrl);
+          }
+
+          if (verb === "http://adlnet.gov/expapi/verbs/completed") {
+            window.parent.postMessage({ ...payload, status: "completed" }, targetUrl);
+          }
+        });
+      } else {
+        console.warn("⚠️ H5P dispatcher tidak ditemukan di dalam iframe!");
+      }
+    });
+
+
+    // if (window.H5P && H5P.externalDispatcher) {
+    //   console.log("✅ H5P Dispatcher Ready in wrapper");
+
+    //   H5P.externalDispatcher.on("xAPI", function (event) {
+    //     const verb = event.getVerb();
+    //     console.log("📡 H5P Event:", verb, event);
+
+    //     // Buat payload standar
+    //     const payload = {
+    //       type: "h5p-xapi",
+    //       verb: verb,
+    //       statement: event.data.statement
+    //     };
+
+    //     // Tangkap answered
+    //     if (verb === "http://adlnet.gov/expapi/verbs/answered") {
+    //       console.log("✍️ User menjawab soal");
+    //       window.parent.postMessage({ ...payload, status: "answered" }, targetUrl);
+    //     }
+
+    //     // Tangkap interacted
+    //     if (verb === "http://adlnet.gov/expapi/verbs/interacted") {
+    //       console.log("🖱️ User berinteraksi (klik/pause dsb)");
+    //       window.parent.postMessage({ ...payload, status: "interacted" }, targetUrl);
+    //     }
+
+    //     // Tangkap completed
+    //     if (verb === "http://adlnet.gov/expapi/verbs/completed") {
+    //       console.log("🎉 User menyelesaikan H5P!");
+    //       window.parent.postMessage({ ...payload, status: "completed" }, targetUrl);
+    //     }
+    //   });
+    // } else {
+    //   console.warn("⚠️ H5P dispatcher tidak ditemukan di wrapper!");
+    // }
   });
 </script>
 
