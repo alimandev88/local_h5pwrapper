@@ -53,6 +53,7 @@ echo $OUTPUT->header();
     const targetUrl = "<?php echo $targeturl; ?>";
     const iframe = document.getElementById("h5p-iframe");
     console.log("Cek Target URL: ", targetUrl)
+    console.log("Cek Iframe: ", iframe)
 
     iframe.addEventListener("load", function () {
       // Pastikan H5P sudah ada di dalam iframe
